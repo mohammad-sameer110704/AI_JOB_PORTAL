@@ -1,5 +1,3 @@
-# AI_JOB_PORTAL
-
 # AI Job Portal
 
 An intelligent recruitment platform built using Flask, MySQL, and AI-powered resume analysis.
