@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Welcome, {{ session.name }}</h3>
+<p class="text-muted">Logged in as {{ session.role }}</p>
+<div class="d-flex gap-2">
+  {% if session.role == 'employer' %}
+    <a class="btn btn-primary" href="/post-job">Post a Job</a>
+    <a class="btn btn-outline-primary" href="/my-jobs">My Jobs &amp; Applicants</a>
+  {% else %}
+    <a class="btn btn-primary" href="/jobs">Browse Jobs</a>
+    <a class="btn btn-outline-primary" href="/my-applications">My Applications</a>
+  {% endif %}
+</div>
+{% endblock %}

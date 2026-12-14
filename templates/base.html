@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Job Portal</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/css/style.css" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+  <div class="container">
+    <a class="navbar-brand" href="/">AI Job Portal</a>
+    <div class="ms-auto d-flex gap-2 align-items-center">
+      <a class="btn btn-sm btn-light" href="/jobs">Jobs</a>
+      {% if session.user_id %}
+        <a class="btn btn-sm btn-light" href="/dashboard">Dashboard</a>
+        <span class="text-white small">{{ session.name }}</span>
+        <a class="btn btn-sm btn-outline-light" href="/logout">Logout</a>
+      {% else %}
+        <a class="btn btn-sm btn-light" href="/login">Login</a>
+        <a class="btn btn-sm btn-outline-light" href="/register">Register</a>
+      {% endif %}
+    </div>
+  </div>
+</nav>
+
+<div class="container mt-4">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="alert alert-{{ cat }} alert-dismissible fade show">{{ msg }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    {% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/static/js/main.js"></script>
+</body>
+</html>
