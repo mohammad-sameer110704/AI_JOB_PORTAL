@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>My Applications</h3>
+<table class="table bg-white">
+  <thead><tr><th>Job</th><th>Company</th><th>Applied</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for a in apps %}
+    <tr>
+      <td><a href="/jobs/{{ a.job_id }}">{{ a.title }}</a></td>
+      <td>{{ a.company }}</td>
+      <td>{{ a.applied_at.strftime('%d %b %Y') }}</td>
+      <td><span class="badge text-bg-{{ 'success' if a.status=='shortlisted' else 'danger' if a.status=='rejected' else 'secondary' }}">{{ a.status }}</span></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="4" class="text-muted">You haven't applied to any jobs yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

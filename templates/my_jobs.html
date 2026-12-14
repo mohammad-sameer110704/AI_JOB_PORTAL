@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between"><h3>My Jobs</h3><a href="/post-job" class="btn btn-primary">+ Post Job</a></div>
+<table class="table bg-white mt-3">
+  <thead><tr><th>Title</th><th>Location</th><th>Applicants</th><th></th></tr></thead>
+  <tbody>
+  {% for j in jobs %}
+    <tr>
+      <td>{{ j.title }}</td><td>{{ j.location }}</td><td>{{ j.total }}</td>
+      <td><a class="btn btn-sm btn-outline-primary" href="/jobs/{{ j.id }}/applicants">View applicants</a></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="4" class="text-muted">No jobs posted yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

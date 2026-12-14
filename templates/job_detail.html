@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card"><div class="card-body">
+  <h3>{{ job.title }}</h3>
+  <div class="text-muted mb-3">{{ job.company }} · {{ job.location }} · {{ job.salary }}</div>
+  <div class="mb-3">
+    {% for s in (job.skills_required or '').split(',') if s.strip() %}
+      <span class="skill-badge">{{ s.strip() }}</span>
+    {% endfor %}
+  </div>
+  <p style="white-space: pre-line">{{ job.description }}</p>
+
+  {% if session.role == 'seeker' %}
+    {% if applied %}
+      <button class="btn btn-success" disabled>Applied ✓</button>
+    {% else %}
+      <form method="post" action="/apply/{{ job.id }}"><button class="btn btn-primary">Apply Now</button></form>
+    {% endif %}
+  {% elif not session.user_id %}
+    <a href="/login" class="btn btn-primary">Login to apply</a>
+  {% endif %}
+</div></div>
+{% endblock %}

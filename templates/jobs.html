@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<form class="row g-2 mb-4" method="get">
+  <div class="col-md-5"><input class="form-control" name="q" value="{{ q }}" placeholder="Title, skill or company"></div>
+  <div class="col-md-4"><input class="form-control" name="location" value="{{ loc }}" placeholder="Location"></div>
+  <div class="col-md-3"><button class="btn btn-primary w-100">Search</button></div>
+</form>
+
+{% for j in jobs %}
+<div class="card mb-3"><div class="card-body">
+  <h5><a href="/jobs/{{ j.id }}" class="text-decoration-none">{{ j.title }}</a></h5>
+  <div class="text-muted">{{ j.company }} · {{ j.location }} · {{ j.salary }}</div>
+  <div class="mt-2">
+    {% for s in (j.skills_required or '').split(',') if s.strip() %}
+      <span class="skill-badge">{{ s.strip() }}</span>
+    {% endfor %}
+  </div>
+</div></div>
+{% else %}
+  <p class="text-muted">No jobs found.</p>
+{% endfor %}
+{% endblock %}

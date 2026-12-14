@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Applicants for {{ job.title }}</h3>
+<table class="table bg-white mt-3">
+  <thead><tr><th>Name</th><th>Email</th><th>Skills</th><th>Status</th><th>Action</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td>{{ r.name }}</td><td>{{ r.email }}</td><td>{{ r.skills }}</td>
+      <td>{{ r.status }}</td>
+      <td>
+        <form method="post" action="/application/{{ r.app_id }}/status" class="d-flex gap-1">
+          <select name="status" class="form-select form-select-sm">
+            {% for s in ['applied','shortlisted','rejected'] %}
+              <option value="{{ s }}" {{ 'selected' if r.status==s }}>{{ s }}</option>
+            {% endfor %}
+          </select>
+          <button class="btn btn-sm btn-primary">Save</button>
+        </form>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="text-muted">No applicants yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<a href="/my-jobs">← Back</a>
+{% endblock %}

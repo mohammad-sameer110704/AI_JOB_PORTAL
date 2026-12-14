@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-7">
+  <h3>Post a Job</h3>
+  <form method="post">
+    <input class="form-control mb-2" name="title" placeholder="Job title" required>
+    <input class="form-control mb-2" name="company" placeholder="Company" required>
+    <input class="form-control mb-2" name="location" placeholder="Location">
+    <input class="form-control mb-2" name="salary" placeholder="Salary (e.g. 6-8 LPA)">
+    <input class="form-control mb-2" name="skills_required" placeholder="Skills required (comma separated)">
+    <textarea class="form-control mb-2" name="description" rows="6" placeholder="Job description" required></textarea>
+    <button class="btn btn-primary">Publish</button>
+  </form>
+</div></div>
+{% endblock %}

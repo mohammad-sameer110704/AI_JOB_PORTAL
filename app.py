@@ -99,8 +99,110 @@ def logout():
 def dashboard():
     return render_template("dashboard.html")
 
+# ---------- Day 2 routes ----------
+@app.route("/post-job", methods=["GET", "POST"])
+@login_required
+@role_required("employer")
+def post_job():
+    if request.method == "POST":
+        f = request.form
+        query("""INSERT INTO jobs (employer_id,title,company,location,salary,skills_required,description)
+                 VALUES (%s,%s,%s,%s,%s,%s,%s)""",
+              (session["user_id"], f["title"], f["company"], f["location"],
+               f["salary"], f["skills_required"], f["description"]), commit=True)
+        flash("Job posted!", "success")
+        return redirect("/my-jobs")
+    return render_template("post_job.html")
 
-# ---------- DAY 2 ROUTES GO HERE (paste above this line) ----------
+
+@app.route("/jobs")
+def jobs():
+    q = request.args.get("q", "").strip()
+    loc = request.args.get("location", "").strip()
+    sql = "SELECT * FROM jobs WHERE 1=1"
+    args = []
+    if q:
+        sql += " AND (title LIKE %s OR skills_required LIKE %s OR company LIKE %s)"
+        args += [f"%{q}%"] * 3
+    if loc:
+        sql += " AND location LIKE %s"
+        args.append(f"%{loc}%")
+    sql += " ORDER BY created_at DESC"
+    return render_template("jobs.html", jobs=query(sql, args), q=q, loc=loc)
+
+
+@app.route("/jobs/<int:job_id>")
+def job_detail(job_id):
+    job = query("SELECT * FROM jobs WHERE id=%s", (job_id,), one=True)
+    if not job:
+        flash("Job not found.", "danger")
+        return redirect("/jobs")
+    applied = False
+    if session.get("role") == "seeker":
+        applied = bool(query("SELECT id FROM applications WHERE job_id=%s AND user_id=%s",
+                             (job_id, session["user_id"]), one=True))
+    return render_template("job_detail.html", job=job, applied=applied)
+
+
+@app.route("/apply/<int:job_id>", methods=["POST"])
+@login_required
+@role_required("seeker")
+def apply(job_id):
+    try:
+        query("INSERT INTO applications (job_id,user_id) VALUES (%s,%s)",
+              (job_id, session["user_id"]), commit=True)
+        flash("Application submitted!", "success")
+    except pymysql.err.IntegrityError:
+        flash("You already applied to this job.", "warning")
+    return redirect(f"/jobs/{job_id}")
+
+
+@app.route("/my-applications")
+@login_required
+@role_required("seeker")
+def my_applications():
+    apps = query("""SELECT a.status, a.applied_at, j.id AS job_id, j.title, j.company
+                    FROM applications a JOIN jobs j ON a.job_id=j.id
+                    WHERE a.user_id=%s ORDER BY a.applied_at DESC""", (session["user_id"],))
+    return render_template("my_applications.html", apps=apps)
+
+
+@app.route("/my-jobs")
+@login_required
+@role_required("employer")
+def my_jobs():
+    rows = query("""SELECT j.*, (SELECT COUNT(*) FROM applications a WHERE a.job_id=j.id) AS total
+                    FROM jobs j WHERE j.employer_id=%s ORDER BY j.created_at DESC""",
+                 (session["user_id"],))
+    return render_template("my_jobs.html", jobs=rows)
+
+
+@app.route("/jobs/<int:job_id>/applicants")
+@login_required
+@role_required("employer")
+def applicants(job_id):
+    job = query("SELECT * FROM jobs WHERE id=%s AND employer_id=%s",
+                (job_id, session["user_id"]), one=True)
+    if not job:
+        flash("Job not found.", "danger")
+        return redirect("/my-jobs")
+    rows = query("""SELECT a.id AS app_id, a.status, a.applied_at, u.name, u.email, u.skills
+                    FROM applications a JOIN users u ON a.user_id=u.id
+                    WHERE a.job_id=%s ORDER BY a.applied_at DESC""", (job_id,))
+    return render_template("applicants.html", job=job, rows=rows)
+
+
+@app.route("/application/<int:app_id>/status", methods=["POST"])
+@login_required
+@role_required("employer")
+def update_status(app_id):
+    status = request.form["status"]
+    row = query("""SELECT a.job_id FROM applications a JOIN jobs j ON a.job_id=j.id
+                   WHERE a.id=%s AND j.employer_id=%s""", (app_id, session["user_id"]), one=True)
+    if row and status in ("applied", "shortlisted", "rejected"):
+        query("UPDATE applications SET status=%s WHERE id=%s", (status, app_id), commit=True)
+        return redirect(f"/jobs/{row['job_id']}/applicants")
+    return redirect("/my-jobs")
 
 if __name__ == "__main__":
     app.run(debug=True)
