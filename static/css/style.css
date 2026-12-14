@@ -1,0 +1,3 @@
+body { background: #f6f8fb; }
+.card { border: 0; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+.skill-badge { background: #e7f0ff; color: #0d6efd; padding: 2px 8px; border-radius: 12px; font-size: .8rem; margin-right: 4px; display: inline-block; }
