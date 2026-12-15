@@ -139,11 +139,15 @@ def job_detail(job_id):
     if not job:
         flash("Job not found.", "danger")
         return redirect("/jobs")
-    applied = False
+    applied, match, matched = False, None, []
     if session.get("role") == "seeker":
         applied = bool(query("SELECT id FROM applications WHERE job_id=%s AND user_id=%s",
                              (job_id, session["user_id"]), one=True))
-    return render_template("job_detail.html", job=job, applied=applied)
+        _, scores = seeker_scores(session["user_id"])
+        match = round(scores.get(job_id, 0) * 100)
+        me = query("SELECT skills FROM users WHERE id=%s", (session["user_id"],), one=True)
+        matched = skill_overlap(me["skills"], job["skills_required"])
+    return render_template("job_detail.html", job=job, applied=applied, match=match, matched=matched)
 
 
 @app.route("/apply/<int:job_id>", methods=["POST"])
@@ -188,9 +192,13 @@ def applicants(job_id):
     if not job:
         flash("Job not found.", "danger")
         return redirect("/my-jobs")
-    rows = query("""SELECT a.id AS app_id, a.status, a.applied_at, u.name, u.email, u.skills
+    rows = query("""SELECT a.id AS app_id, a.status, a.applied_at, u.name, u.email, u.skills, u.resume_text
                     FROM applications a JOIN users u ON a.user_id=u.id
-                    WHERE a.job_id=%s ORDER BY a.applied_at DESC""", (job_id,))
+                    WHERE a.job_id=%s""", (job_id,))
+    docs = [f"{r['skills'] or ''} {r['skills'] or ''} {r['resume_text'] or ''}" for r in rows]
+    for r, s in zip(rows, score_texts(job_text(job), docs)):
+        r["score"] = round(float(s) * 100)
+    rows.sort(key=lambda r: r["score"], reverse=True)
     return render_template("applicants.html", job=job, rows=rows)
 
 
