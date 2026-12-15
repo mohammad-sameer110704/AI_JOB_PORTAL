@@ -6,9 +6,11 @@
   {% if session.role == 'employer' %}
     <a class="btn btn-primary" href="/post-job">Post a Job</a>
     <a class="btn btn-outline-primary" href="/my-jobs">My Jobs &amp; Applicants</a>
-  {% else %}
+    {% else %}
+    <a class="btn btn-success" href="/recommended">Recommended Jobs</a>
     <a class="btn btn-primary" href="/jobs">Browse Jobs</a>
     <a class="btn btn-outline-primary" href="/my-applications">My Applications</a>
+    <a class="btn btn-outline-secondary" href="/profile">My Profile</a>
   {% endif %}
 </div>
 {% endblock %}

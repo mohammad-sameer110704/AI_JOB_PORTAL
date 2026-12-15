@@ -8,6 +8,14 @@
       <span class="skill-badge">{{ s.strip() }}</span>
     {% endfor %}
   </div>
+    {% if match is not none %}
+  <div class="alert alert-info">
+    Match with your profile: <b>{{ match }}%</b>
+    {% if matched %}<br>Matching skills:
+      {% for s in matched %}<span class="skill-badge">{{ s }}</span>{% endfor %}
+    {% endif %}
+  </div>
+  {% endif %}
   <p style="white-space: pre-line">{{ job.description }}</p>
 
   {% if session.role == 'seeker' %}

@@ -1,12 +1,27 @@
 {% extends "base.html" %}
 {% block content %}
 <h3>Applicants for {{ job.title }}</h3>
+<p class="text-muted">Sorted by best match first.</p>
 <table class="table bg-white mt-3">
-  <thead><tr><th>Name</th><th>Email</th><th>Skills</th><th>Status</th><th>Action</th></tr></thead>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Email</th>
+      <th>Skills</th>
+      <th>Match</th>
+      <th>Status</th>
+      <th>Action</th>
+    </tr>
+  </thead>
   <tbody>
   {% for r in rows %}
     <tr>
-      <td>{{ r.name }}</td><td>{{ r.email }}</td><td>{{ r.skills }}</td>
+      <td>{{ r.name }}</td>
+      <td>{{ r.email }}</td>
+      <td>{{ r.skills }}</td>
+      <td>
+        <span class="badge text-bg-{{ 'success' if r.score >= 50 else 'primary' if r.score >= 25 else 'secondary' }}">{{ r.score }}%</span>
+      </td>
       <td>{{ r.status }}</td>
       <td>
         <form method="post" action="/application/{{ r.app_id }}/status" class="d-flex gap-1">
@@ -20,7 +35,7 @@
       </td>
     </tr>
   {% else %}
-    <tr><td colspan="5" class="text-muted">No applicants yet.</td></tr>
+    <tr><td colspan="6" class="text-muted">No applicants yet.</td></tr>
   {% endfor %}
   </tbody>
 </table>

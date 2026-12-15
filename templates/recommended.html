@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Recommended for You</h3>
+{% if not has_profile %}
+  <div class="alert alert-warning">Add your skills first. <a href="/profile">Update profile</a></div>
+{% endif %}
+
+{% for r in results %}
+<div class="card mb-3"><div class="card-body">
+  <div class="d-flex justify-content-between">
+    <h5><a href="/jobs/{{ r.job.id }}" class="text-decoration-none">{{ r.job.title }}</a></h5>
+    <span class="badge text-bg-{{ 'success' if r.score >= 50 else 'primary' if r.score >= 25 else 'secondary' }} fs-6">{{ r.score }}% match</span>
+  </div>
+  <div class="text-muted">{{ r.job.company }} · {{ r.job.location }} · {{ r.job.salary }}</div>
+  {% if r.matched %}
+  <div class="mt-2 small">Your matching skills:
+    {% for s in r.matched %}<span class="skill-badge">{{ s }}</span>{% endfor %}
+  </div>
+  {% endif %}
+</div></div>
+{% else %}
+  {% if has_profile %}<p class="text-muted">No matching jobs yet. Try adding more skills.</p>{% endif %}
+{% endfor %}
+{% endblock %}
