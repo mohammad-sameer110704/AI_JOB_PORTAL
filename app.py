@@ -248,5 +248,38 @@ def seeker_scores(user_id):
     scores = score_texts(profile_text, [job_text(j) for j in jobs])
     return jobs, {j["id"]: float(s) for j, s in zip(jobs, scores)}
 
+# ---------- Day 3 routes ----------
+@app.route("/profile", methods=["GET", "POST"])
+@login_required
+@role_required("seeker")
+def profile():
+    if request.method == "POST":
+        query("UPDATE users SET skills=%s, resume_text=%s WHERE id=%s",
+              (request.form["skills"].strip(), request.form["resume_text"].strip(), session["user_id"]),
+              commit=True)
+        flash("Profile updated!", "success")
+        return redirect("/recommended")
+    me = query("SELECT skills, resume_text FROM users WHERE id=%s", (session["user_id"],), one=True)
+    return render_template("profile.html", me=me)
+
+
+@app.route("/recommended")
+@login_required
+@role_required("seeker")
+def recommended():
+    me = query("SELECT skills, resume_text FROM users WHERE id=%s", (session["user_id"],), one=True)
+    has_profile = bool((me["skills"] or "").strip() or (me["resume_text"] or "").strip())
+    jobs, scores = seeker_scores(session["user_id"])
+    applied = {r["job_id"] for r in query("SELECT job_id FROM applications WHERE user_id=%s",
+                                          (session["user_id"],))}
+    results = []
+    for j in jobs:
+        s = scores[j["id"]]
+        if s > 0 and j["id"] not in applied:
+            results.append({"job": j, "score": round(s * 100),
+                            "matched": skill_overlap(me["skills"], j["skills_required"])})
+    results.sort(key=lambda r: r["score"], reverse=True)
+    return render_template("recommended.html", results=results[:10], has_profile=has_profile)
+
 if __name__ == "__main__":
     app.run(debug=True)
