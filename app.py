@@ -3,6 +3,8 @@ import pymysql
 from flask import Flask, render_template, request, redirect, session, flash
 from werkzeug.security import generate_password_hash, check_password_hash
 from config import Config
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -203,6 +205,40 @@ def update_status(app_id):
         query("UPDATE applications SET status=%s WHERE id=%s", (status, app_id), commit=True)
         return redirect(f"/jobs/{row['job_id']}/applicants")
     return redirect("/my-jobs")
+
+# ---------- AI helpers (Day 3) ----------
+def job_text(j):
+    # skills repeated so they count more than the description
+    s = j["skills_required"] or ""
+    return f"{j['title']} {s} {s} {j['description']}"
+
+
+def score_texts(query_text, docs):
+    """Return a cosine-similarity score (0 to 1) of query_text against each doc."""
+    if not docs or not (query_text or "").strip():
+        return [0.0] * len(docs)
+    try:
+        vec = TfidfVectorizer(stop_words="english", token_pattern=r"[a-zA-Z0-9+#]+")
+        matrix = vec.fit_transform([d.lower() for d in docs] + [query_text.lower()])
+        return list(cosine_similarity(matrix[-1], matrix[:-1]).flatten())
+    except ValueError:  # empty vocabulary
+        return [0.0] * len(docs)
+
+
+def skill_overlap(a, b):
+    sa = {s.strip().lower() for s in (a or "").split(",") if s.strip()}
+    sb = {s.strip().lower() for s in (b or "").split(",") if s.strip()}
+    return sorted(sa & sb)
+
+
+def seeker_scores(user_id):
+    """Score every job against this seeker's profile. Returns (jobs, {job_id: score})."""
+    me = query("SELECT skills, resume_text FROM users WHERE id=%s", (user_id,), one=True)
+    skills = me["skills"] or ""
+    profile_text = f"{skills} {skills} {me['resume_text'] or ''}"
+    jobs = query("SELECT * FROM jobs")
+    scores = score_texts(profile_text, [job_text(j) for j in jobs])
+    return jobs, {j["id"]: float(s) for j, s in zip(jobs, scores)}
 
 if __name__ == "__main__":
     app.run(debug=True)
