@@ -1,12 +1,18 @@
 from functools import wraps
+import os
 import pymysql
+from pypdf import PdfReader
 from flask import Flask, render_template, request, redirect, session, flash
 from werkzeug.security import generate_password_hash, check_password_hash
-from config import Config
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
-import os
-from pypdf import PdfReader
+from config import Config
+
+app = Flask(__name__)
+app.config.from_object(Config)
+
+UPLOAD_FOLDER = os.path.join(app.root_path, "static", "uploads")
+app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -311,6 +317,36 @@ def recommended():
                             "matched": skill_overlap(me["skills"], j["skills_required"])})
     results.sort(key=lambda r: r["score"], reverse=True)
     return render_template("recommended.html", results=results[:10], has_profile=has_profile)
+
+
+# ---------- Day 4 routes ----------
+@app.route("/jobs/<int:job_id>/edit", methods=["GET", "POST"])
+@login_required
+@role_required("employer")
+def edit_job(job_id):
+    job = query("SELECT * FROM jobs WHERE id=%s AND employer_id=%s",
+                (job_id, session["user_id"]), one=True)
+    if not job:
+        flash("Job not found.", "danger")
+        return redirect("/my-jobs")
+    if request.method == "POST":
+        f = request.form
+        query("""UPDATE jobs SET title=%s, company=%s, location=%s, salary=%s,
+                 skills_required=%s, description=%s WHERE id=%s AND employer_id=%s""",
+              (f["title"], f["company"], f["location"], f["salary"],
+               f["skills_required"], f["description"], job_id, session["user_id"]), commit=True)
+        flash("Job updated!", "success")
+        return redirect("/my-jobs")
+    return render_template("post_job.html", job=job)
+
+@app.route("/jobs/<int:job_id>/delete", methods=["POST"])
+@login_required
+@role_required("employer")
+def delete_job(job_id):
+    query("DELETE FROM jobs WHERE id=%s AND employer_id=%s",
+          (job_id, session["user_id"]), commit=True)
+    flash("Job deleted.", "success")
+    return redirect("/my-jobs")
 
 if __name__ == "__main__":
     app.run(debug=True)

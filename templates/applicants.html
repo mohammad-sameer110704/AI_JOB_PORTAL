@@ -5,12 +5,7 @@
 <table class="table bg-white mt-3">
   <thead>
     <tr>
-      <th>Name</th>
-      <th>Email</th>
-      <th>Skills</th>
-      <th>Match</th>
-      <th>Status</th>
-      <th>Action</th>
+      <th>Name</th><th>Email</th><th>Skills</th><th>Match</th><th>Resume</th><th>Status</th><th>Action</th>
     </tr>
   </thead>
   <tbody>
@@ -19,8 +14,10 @@
       <td>{{ r.name }}</td>
       <td>{{ r.email }}</td>
       <td>{{ r.skills }}</td>
+      <td><span class="badge text-bg-{{ 'success' if r.score >= 50 else 'primary' if r.score >= 25 else 'secondary' }}">{{ r.score }}%</span></td>
       <td>
-        <span class="badge text-bg-{{ 'success' if r.score >= 50 else 'primary' if r.score >= 25 else 'secondary' }}">{{ r.score }}%</span>
+        {% if r.resume_file %}<a href="/static/uploads/{{ r.resume_file }}" target="_blank">View PDF</a>
+        {% else %}<span class="text-muted">None</span>{% endif %}
       </td>
       <td>{{ r.status }}</td>
       <td>
@@ -35,7 +32,7 @@
       </td>
     </tr>
   {% else %}
-    <tr><td colspan="6" class="text-muted">No applicants yet.</td></tr>
+    <tr><td colspan="7" class="text-muted">No applicants yet.</td></tr>
   {% endfor %}
   </tbody>
 </table>
