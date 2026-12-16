@@ -5,6 +5,8 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from config import Config
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
+import os
+from pypdf import PdfReader
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -253,13 +255,41 @@ def seeker_scores(user_id):
 @login_required
 @role_required("seeker")
 def profile():
+    uid = session["user_id"]
     if request.method == "POST":
-        query("UPDATE users SET skills=%s, resume_text=%s WHERE id=%s",
-              (request.form["skills"].strip(), request.form["resume_text"].strip(), session["user_id"]),
-              commit=True)
+        skills = request.form["skills"].strip()
+        resume_text = request.form["resume_text"].strip()
+        resume_file = None
+
+        f = request.files.get("resume")
+        if f and f.filename:
+            if not f.filename.lower().endswith(".pdf"):
+                flash("Only PDF files are allowed.", "danger")
+                return redirect("/profile")
+            os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+            resume_file = f"resume_{uid}.pdf"
+            path = os.path.join(UPLOAD_FOLDER, resume_file)
+            f.save(path)
+            try:
+                reader = PdfReader(path)
+                text = " ".join((p.extract_text() or "") for p in reader.pages).strip()
+                if text:
+                    resume_text = text
+                else:
+                    flash("PDF saved, but no text could be read from it.", "warning")
+            except Exception:
+                flash("PDF saved, but its text could not be read.", "warning")
+
+        if resume_file:
+            query("UPDATE users SET skills=%s, resume_text=%s, resume_file=%s WHERE id=%s",
+                  (skills, resume_text, resume_file, uid), commit=True)
+        else:
+            query("UPDATE users SET skills=%s, resume_text=%s WHERE id=%s",
+                  (skills, resume_text, uid), commit=True)
         flash("Profile updated!", "success")
         return redirect("/recommended")
-    me = query("SELECT skills, resume_text FROM users WHERE id=%s", (session["user_id"],), one=True)
+
+    me = query("SELECT skills, resume_text, resume_file FROM users WHERE id=%s", (uid,), one=True)
     return render_template("profile.html", me=me)
 
 
