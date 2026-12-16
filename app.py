@@ -194,7 +194,8 @@ def applicants(job_id):
     if not job:
         flash("Job not found.", "danger")
         return redirect("/my-jobs")
-    rows = query("""SELECT a.id AS app_id, a.status, a.applied_at, u.name, u.email, u.skills, u.resume_text
+    rows = query("""SELECT a.id AS app_id, a.status, a.applied_at, u.name, u.email,
+                           u.skills, u.resume_text, u.resume_file
                     FROM applications a JOIN users u ON a.user_id=u.id
                     WHERE a.job_id=%s""", (job_id,))
     docs = [f"{r['skills'] or ''} {r['skills'] or ''} {r['resume_text'] or ''}" for r in rows]
