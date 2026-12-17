@@ -381,5 +381,17 @@ def delete_job(job_id):
     flash("Job deleted.", "success")
     return redirect("/my-jobs")
 
+
+# ---------- Day 5: error pages ----------
+@app.errorhandler(404)
+def not_found(e):
+    return render_template("404.html"), 404
+
+
+@app.errorhandler(413)
+def file_too_large(e):
+    flash("File is too large. Maximum size is 2 MB.", "danger")
+    return redirect("/profile")
+
 if __name__ == "__main__":
     app.run(debug=True)
