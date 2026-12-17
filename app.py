@@ -107,7 +107,40 @@ def logout():
 @app.route("/dashboard")
 @login_required
 def dashboard():
-    return render_template("dashboard.html")
+    uid = session["user_id"]
+
+    if session["role"] == "employer":
+        stats = query("""SELECT
+            (SELECT COUNT(*) FROM jobs WHERE employer_id=%s) AS jobs,
+            (SELECT COUNT(*) FROM applications a JOIN jobs j ON a.job_id=j.id
+               WHERE j.employer_id=%s) AS applicants,
+            (SELECT COUNT(*) FROM applications a JOIN jobs j ON a.job_id=j.id
+               WHERE j.employer_id=%s AND a.status='shortlisted') AS shortlisted""",
+            (uid, uid, uid), one=True)
+        recent = query("""SELECT u.name, j.id AS job_id, j.title, a.status, a.applied_at
+                          FROM applications a
+                          JOIN jobs j ON a.job_id=j.id
+                          JOIN users u ON a.user_id=u.id
+                          WHERE j.employer_id=%s
+                          ORDER BY a.applied_at DESC LIMIT 5""", (uid,))
+        return render_template("dashboard.html", stats=stats, recent=recent)
+
+    # job seeker
+    stats = query("""SELECT COUNT(*) AS applied,
+                            COALESCE(SUM(status='shortlisted'),0) AS shortlisted,
+                            COALESCE(SUM(status='rejected'),0) AS rejected
+                     FROM applications WHERE user_id=%s""", (uid,), one=True)
+    me = query("SELECT skills, resume_text FROM users WHERE id=%s", (uid,), one=True)
+    has_profile = bool((me["skills"] or "").strip() or (me["resume_text"] or "").strip())
+    jobs, scores = seeker_scores(uid)
+    applied = {r["job_id"] for r in query("SELECT job_id FROM applications WHERE user_id=%s", (uid,))}
+    top = []
+    for j in jobs:
+        s = scores[j["id"]]
+        if s > 0 and j["id"] not in applied:
+            top.append({"job": j, "score": round(s * 100)})
+    top.sort(key=lambda r: r["score"], reverse=True)
+    return render_template("dashboard.html", stats=stats, top=top[:3], has_profile=has_profile)
 
 # ---------- Day 2 routes ----------
 @app.route("/post-job", methods=["GET", "POST"])
