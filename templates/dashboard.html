@@ -2,15 +2,71 @@
 {% block content %}
 <h3>Welcome, {{ session.name }}</h3>
 <p class="text-muted">Logged in as {{ session.role }}</p>
-<div class="d-flex gap-2">
-  {% if session.role == 'employer' %}
+
+{% if session.role == 'employer' %}
+  <div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="card text-center"><div class="card-body">
+      <div class="display-6">{{ stats.jobs }}</div><div class="text-muted">Jobs posted</div></div></div></div>
+    <div class="col-md-4"><div class="card text-center"><div class="card-body">
+      <div class="display-6">{{ stats.applicants }}</div><div class="text-muted">Total applicants</div></div></div></div>
+    <div class="col-md-4"><div class="card text-center"><div class="card-body">
+      <div class="display-6">{{ stats.shortlisted }}</div><div class="text-muted">Shortlisted</div></div></div></div>
+  </div>
+
+  <div class="d-flex gap-2 mb-4">
     <a class="btn btn-primary" href="/post-job">Post a Job</a>
     <a class="btn btn-outline-primary" href="/my-jobs">My Jobs &amp; Applicants</a>
+  </div>
+
+  <h5>Recent applications</h5>
+  <table class="table bg-white">
+    <thead><tr><th>Candidate</th><th>Job</th><th>Status</th><th>Applied</th></tr></thead>
+    <tbody>
+    {% for r in recent %}
+      <tr>
+        <td>{{ r.name }}</td>
+        <td><a href="/jobs/{{ r.job_id }}/applicants">{{ r.title }}</a></td>
+        <td>{{ r.status }}</td>
+        <td>{{ r.applied_at.strftime('%d %b %Y') }}</td>
+      </tr>
     {% else %}
+      <tr><td colspan="4" class="text-muted">No applications yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+{% else %}
+  <div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="card text-center"><div class="card-body">
+      <div class="display-6">{{ stats.applied }}</div><div class="text-muted">Applied</div></div></div></div>
+    <div class="col-md-4"><div class="card text-center"><div class="card-body">
+      <div class="display-6">{{ stats.shortlisted }}</div><div class="text-muted">Shortlisted</div></div></div></div>
+    <div class="col-md-4"><div class="card text-center"><div class="card-body">
+      <div class="display-6">{{ stats.rejected }}</div><div class="text-muted">Rejected</div></div></div></div>
+  </div>
+
+  <div class="d-flex gap-2 mb-4">
     <a class="btn btn-success" href="/recommended">Recommended Jobs</a>
     <a class="btn btn-primary" href="/jobs">Browse Jobs</a>
     <a class="btn btn-outline-primary" href="/my-applications">My Applications</a>
     <a class="btn btn-outline-secondary" href="/profile">My Profile</a>
+  </div>
+
+  {% if not has_profile %}
+    <div class="alert alert-warning">Your profile is empty. <a href="/profile">Add your skills or resume</a> to get job recommendations.</div>
   {% endif %}
-</div>
+
+  <h5>Top matches for you</h5>
+  {% for r in top %}
+    <div class="card mb-2"><div class="card-body d-flex justify-content-between">
+      <div>
+        <a href="/jobs/{{ r.job.id }}" class="fw-bold text-decoration-none">{{ r.job.title }}</a>
+        <div class="text-muted small">{{ r.job.company }} · {{ r.job.location }}</div>
+      </div>
+      <span class="badge text-bg-primary align-self-center fs-6">{{ r.score }}% match</span>
+    </div></div>
+  {% else %}
+    {% if has_profile %}<p class="text-muted">No new matches right now.</p>{% endif %}
+  {% endfor %}
+{% endif %}
 {% endblock %}
