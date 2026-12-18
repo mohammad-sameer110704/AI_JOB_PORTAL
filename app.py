@@ -7,6 +7,9 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 from config import Config
+import smtplib
+import threading
+from email.message import EmailMessage
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -33,6 +36,27 @@ def query(sql, args=(), one=False, commit=False):
             return (rows[0] if rows else None) if one else rows
     finally:
         conn.close()
+
+# ---------- Email helper (Day 6) ----------
+def send_email(to, subject, body):
+    """Send an email in the background. If it fails, the app keeps working."""
+    if not Config.MAIL_ENABLED or not to:
+        return
+
+    def _send():
+        try:
+            msg = EmailMessage()
+            msg["From"] = Config.MAIL_USER
+            msg["To"] = to
+            msg["Subject"] = subject
+            msg.set_content(body)
+            with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as server:
+                server.login(Config.MAIL_USER, Config.MAIL_PASSWORD)
+                server.send_message(msg)
+        except Exception as e:
+            print("Email failed:", e)
+
+    threading.Thread(target=_send, daemon=True).start()
 
 
 # ---------- Auth decorators ----------
@@ -199,6 +223,15 @@ def apply(job_id):
         query("INSERT INTO applications (job_id,user_id) VALUES (%s,%s)",
               (job_id, session["user_id"]), commit=True)
         flash("Application submitted!", "success")
+
+        job = query("SELECT title, company FROM jobs WHERE id=%s", (job_id,), one=True)
+        me = query("SELECT name, email FROM users WHERE id=%s", (session["user_id"],), one=True)
+        if job and me:
+            send_email(me["email"], f"Application received: {job['title']}",
+                       f"Hi {me['name']},\n\n"
+                       f"Your application for {job['title']} at {job['company']} was submitted successfully.\n"
+                       f"You will get another email when the employer updates your status.\n\n"
+                       f"- AI Job Portal")
     except pymysql.err.IntegrityError:
         flash("You already applied to this job.", "warning")
     return redirect(f"/jobs/{job_id}")
@@ -249,10 +282,20 @@ def applicants(job_id):
 @role_required("employer")
 def update_status(app_id):
     status = request.form["status"]
-    row = query("""SELECT a.job_id FROM applications a JOIN jobs j ON a.job_id=j.id
-                   WHERE a.id=%s AND j.employer_id=%s""", (app_id, session["user_id"]), one=True)
+    row = query("""SELECT a.job_id, a.status AS old_status, u.name, u.email, j.title, j.company
+                   FROM applications a
+                   JOIN jobs j ON a.job_id=j.id
+                   JOIN users u ON a.user_id=u.id
+                   WHERE a.id=%s AND j.employer_id=%s""",
+                (app_id, session["user_id"]), one=True)
     if row and status in ("applied", "shortlisted", "rejected"):
         query("UPDATE applications SET status=%s WHERE id=%s", (status, app_id), commit=True)
+        if status != row["old_status"]:
+            send_email(row["email"], f"Application update: {row['title']}",
+                       f"Hi {row['name']},\n\n"
+                       f"Your application for {row['title']} at {row['company']} is now: {status.upper()}.\n\n"
+                       f"Log in to AI Job Portal to see details.\n\n- AI Job Portal")
+        flash("Status updated.", "success")
         return redirect(f"/jobs/{row['job_id']}/applicants")
     return redirect("/my-jobs")
 

@@ -8,17 +8,13 @@ BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
 
 class Config:
-    SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
+    SECRET_KEY = "change-this-secret-key"
+    DB_HOST = "localhost"
+    DB_USER = "root"
+    DB_PASSWORD = "your_mysql_password"
+    DB_NAME = "job_portal"
 
-    DB_HOST = os.getenv("DB_HOST", "localhost")
-    DB_USER = os.getenv("DB_USER", "root")
-    DB_PASSWORD = os.getenv("DB_PASSWORD", "root")
-    DB_NAME = os.getenv("DB_NAME", "job_portal")
-
-    SESSION_COOKIE_HTTPONLY = True
-    SESSION_COOKIE_SAMESITE = "Lax"
-    PERMANENT_SESSION_LIFETIME = timedelta(days=7)
-
-    # used from Day 3 (resume upload)
-    UPLOAD_FOLDER = os.path.join(BASE_DIR, "app", "static", "uploads")
-    MAX_CONTENT_LENGTH = 5 * 1024 * 1024  # 5 MB
+    # Email (Day 6)
+    MAIL_ENABLED = True               # set False to turn emails off
+    MAIL_USER = "yourname@gmail.com"  # the Gmail address that sends the emails
+    MAIL_PASSWORD = "abcdefghijklmnop"  # 16-character app password, no spaces
