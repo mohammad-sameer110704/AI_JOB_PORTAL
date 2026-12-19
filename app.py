@@ -171,6 +171,18 @@ def dashboard():
     return render_template("dashboard.html", stats=stats, top=top[:3], has_profile=has_profile)
 
 # ---------- Day 2 routes ----------
+def alert_matching_seekers(job):
+    seekers = query("SELECT name, email, skills, resume_text FROM users WHERE role='seeker'")
+    docs = [f"{s['skills'] or ''} {s['skills'] or ''} {s['resume_text'] or ''}" for s in seekers]
+    for s, score in zip(seekers, score_texts(job_text(job), docs)):
+        if score >= 0.25:
+            send_email(s["email"], f"New job for you: {job['title']}",
+                       f"Hi {s['name']},\n\n"
+                       f"A new job matches your profile ({round(score * 100)}% match):\n"
+                       f"{job['title']} at {job['company']}, {job['location']}\n\n"
+                       f"Log in to AI Job Portal to view and apply.\n\n- AI Job Portal")
+
+
 @app.route("/post-job", methods=["GET", "POST"])
 @login_required
 @role_required("employer")
@@ -182,11 +194,11 @@ def post_job():
                        (session["user_id"], f["title"], f["company"], f["location"],
                         f["salary"], f["skills_required"], f["description"]), commit=True)
         job = query("SELECT * FROM jobs WHERE id=%s", (new_id,), one=True)
-        alert_matching_seekers(job)
+        if job:
+            alert_matching_seekers(job)
         flash("Job posted!", "success")
         return redirect("/my-jobs")
     return render_template("post_job.html")
-
 
 @app.route("/jobs")
 def jobs():
