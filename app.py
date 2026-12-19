@@ -39,7 +39,9 @@ def query(sql, args=(), one=False, commit=False):
 
 # ---------- Email helper (Day 6) ----------
 def send_email(to, subject, body):
+    
     """Send an email in the background. If it fails, the app keeps working."""
+    
     if not Config.MAIL_ENABLED or not to:
         return
 
@@ -57,6 +59,8 @@ def send_email(to, subject, body):
             print("Email failed:", e)
 
     threading.Thread(target=_send, daemon=True).start()
+
+    
 
 
 # ---------- Auth decorators ----------
@@ -173,10 +177,12 @@ def dashboard():
 def post_job():
     if request.method == "POST":
         f = request.form
-        query("""INSERT INTO jobs (employer_id,title,company,location,salary,skills_required,description)
-                 VALUES (%s,%s,%s,%s,%s,%s,%s)""",
-              (session["user_id"], f["title"], f["company"], f["location"],
-               f["salary"], f["skills_required"], f["description"]), commit=True)
+        new_id = query("""INSERT INTO jobs (employer_id,title,company,location,salary,skills_required,description)
+                          VALUES (%s,%s,%s,%s,%s,%s,%s)""",
+                       (session["user_id"], f["title"], f["company"], f["location"],
+                        f["salary"], f["skills_required"], f["description"]), commit=True)
+        job = query("SELECT * FROM jobs WHERE id=%s", (new_id,), one=True)
+        alert_matching_seekers(job)
         flash("Job posted!", "success")
         return redirect("/my-jobs")
     return render_template("post_job.html")
