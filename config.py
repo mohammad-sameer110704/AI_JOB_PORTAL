@@ -8,7 +8,7 @@ BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
 
 class Config:
-    SECRET_KEY = "change-this-secret-key"
+    SECRET_KEY = "546f427eb963435829349da4d24362a0d773ecf1fb3633ea8e31fe27cc88633c"
     DB_HOST = "localhost"
     DB_USER = "root"
     DB_PASSWORD = "root"
